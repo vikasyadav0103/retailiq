@@ -12,10 +12,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
-@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test") @Transactional
+@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test")
+@TestPropertySource(properties="retailiq.security.test-bypass=false")
 class RefreshTokenIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;

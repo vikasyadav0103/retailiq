@@ -72,7 +72,8 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void rejectsDisabledOrDeletedUser() throws Exception {
-        when(jwt.parse("valid")).thenReturn(claims("owner@example.test", MERCHANT_A, "OWNER"));
+        Claims tokenClaims = claims("owner@example.test", MERCHANT_A, "OWNER");
+        when(jwt.parse("valid")).thenReturn(tokenClaims);
         when(users.findById(USER_ID)).thenReturn(Optional.empty());
 
         var request = request("/api/v1/merchants/" + MERCHANT_A + "/sales");
