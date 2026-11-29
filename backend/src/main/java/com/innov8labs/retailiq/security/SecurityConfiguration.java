@@ -21,7 +21,15 @@ public class SecurityConfiguration {
     CorsConfigurationSource corsConfigurationSource(
             @Value("${retailiq.frontend-origin:http://localhost:5173}") String frontendOrigin) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(java.util.List.of(frontendOrigin));
+        java.util.Set<String> origins = new java.util.LinkedHashSet<>();
+        origins.add(frontendOrigin);
+        origins.add("http://localhost:5173");
+        origins.add("http://127.0.0.1:5173");
+        origins.add("http://localhost:5174");
+        origins.add("http://127.0.0.1:5174");
+        origins.add("http://localhost:3000");
+        origins.add("http://127.0.0.1:3000");
+        config.setAllowedOrigins(new java.util.ArrayList<>(origins));
         config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(false);
