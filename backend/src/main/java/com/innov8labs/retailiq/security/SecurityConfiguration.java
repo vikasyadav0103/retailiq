@@ -64,7 +64,8 @@ public class SecurityConfiguration {
                         return;
                     }
 
-                    a.requestMatchers("/api/v1/auth/**", "/api/v1/system/health", "/actuator/health/**", "/error")
+                    a.requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico",
+                                    "/api/v1/auth/**", "/api/v1/system/health", "/actuator/health/**", "/error")
                             .permitAll()
                             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
