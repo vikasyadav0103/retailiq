@@ -11,6 +11,15 @@ import org.springframework.web.client.RestClient;
 @EnableConfigurationProperties(CopilotProviderConfiguration.class)
 public class CopilotProviderConfigurationBeans {
     @Bean
+    @ConditionalOnProperty(prefix = "retailiq.copilot", name = "provider", havingValue = "gemini")
+    LlmProvider geminiProvider(RestClient.Builder builder, CopilotProviderConfiguration config) {
+        if (config.apiKey() == null || config.apiKey().isBlank()) {
+            return new DisabledLlmProvider();
+        }
+        return new GeminiLlmProvider(builder, config);
+    }
+
+    @Bean
     @ConditionalOnProperty(prefix = "retailiq.copilot", name = "provider", havingValue = "openai")
     LlmProvider openAiResponsesProvider(RestClient.Builder builder, CopilotProviderConfiguration config) {
         return new OpenAiResponsesLlmProvider(builder, config);

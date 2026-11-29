@@ -20,26 +20,36 @@ import com.innov8labs.retailiq.receivables.CreateReceivableRequest;
 import com.innov8labs.retailiq.receivables.ReceivableService;
 import com.innov8labs.retailiq.sales.CreateSaleRequest;
 import com.innov8labs.retailiq.sales.SaleService;
+import com.innov8labs.retailiq.security.MerchantUser;
+import com.innov8labs.retailiq.security.MerchantUserRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile("demo")
+@Profile({"demo", "dev"})
 public class DemoDataSeeder implements ApplicationRunner {
     private static final String DEMO_BUSINESS = "RetailIQ Demo Store";
+    private static final String DEMO_EMAIL = "demo@retailiq.local";
+    private static final String DEMO_PASSWORD = "DemoPassword123!";
     private final MerchantRepository merchants;
+    private final MerchantUserRepository users;
+    private final PasswordEncoder passwords;
     private final ProductService products;
     private final InventoryService inventory;
     private final SaleService sales;
     private final ExpenseService expenses;
     private final ReceivableService receivables;
 
-    public DemoDataSeeder(MerchantRepository merchants, ProductService products, InventoryService inventory,
+    public DemoDataSeeder(MerchantRepository merchants, MerchantUserRepository users, PasswordEncoder passwords,
+            ProductService products, InventoryService inventory,
             SaleService sales, ExpenseService expenses, ReceivableService receivables) {
         this.merchants = merchants;
+        this.users = users;
+        this.passwords = passwords;
         this.products = products;
         this.inventory = inventory;
         this.sales = sales;
@@ -50,11 +60,23 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (merchants.existsByBusinessName(DEMO_BUSINESS)) {
-            return;
+        Merchant merchant = merchants.findAll().stream()
+                .filter(m -> DEMO_BUSINESS.equals(m.getBusinessName()))
+                .findFirst()
+                .orElse(null);
+
+        if (merchant == null) {
+            merchant = merchants.saveAndFlush(new Merchant(DEMO_BUSINESS, "Demo Merchant", "INR"));
+            merchant.setEmail(DEMO_EMAIL);
+            seedDemoRecords(merchant);
         }
 
-        Merchant merchant = merchants.saveAndFlush(new Merchant(DEMO_BUSINESS, "Demo Merchant", "INR"));
+        if (!users.existsByEmailIgnoreCase(DEMO_EMAIL)) {
+            users.save(new MerchantUser(merchant.getId(), DEMO_EMAIL, passwords.encode(DEMO_PASSWORD)));
+        }
+    }
+
+    private void seedDemoRecords(Merchant merchant) {
         List<Product> catalogue = new ArrayList<>();
         catalogue.add(products.create(merchant.getId(), new CreateProductRequest("RICE-001", "Basmati Rice 5kg", "Premium long-grain rice", new BigDecimal("650.00"))));
         catalogue.add(products.create(merchant.getId(), new CreateProductRequest("OIL-001", "Sunflower Oil 1L", "Refined cooking oil", new BigDecimal("145.00"))));

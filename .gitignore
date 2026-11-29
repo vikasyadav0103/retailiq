@@ -41,5 +41,15 @@ Thumbs.db
 
 # Logs and local data
 *.log
+*.sql
 logs/
 data/local/
+.neon
+
+# Presentations, spreadsheets, and slide exports
+*.pptx
+*.xlsx
+*.xls
+*.inspect.ndjson
+presentation-output/
+*.tsbuildinfo

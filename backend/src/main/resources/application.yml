@@ -1,11 +1,30 @@
 spring:
   application:
     name: retailiq-backend
+  profiles:
+    default: dev
+  mail:
+    default-encoding: UTF-8
+    host: smtp.gmail.com
+    port: 587
+    protocol: smtp
+    username: ${SPRING_EMAIL_USERNAME:}
+    password: ${SPRING_EMAIL_PASSWORD:}
+    properties:
+      smtp:
+        ssl:
+          enable: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/retailiq}
-    username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:root}
+    username: ${SPRING_DATASOURCE_USERNAME:retailiq}
+    password: ${SPRING_DATASOURCE_PASSWORD:retailiq_dev}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${SPRING_HIKARI_MAX_POOL_SIZE:10}
+      minimum-idle: ${SPRING_HIKARI_MIN_IDLE:2}
+      connection-timeout: 30000
+      idle-timeout: 300000
+      max-lifetime: 900000
   jpa:
     open-in-view: false
     hibernate:
@@ -22,6 +41,8 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
+  error:
+    include-message: always
 management:
   endpoints:
     web:
@@ -37,11 +58,11 @@ info:
     version: 0.1.0
 retailiq:
   copilot:
-    provider: ${RETAILIQ_COPILOT_PROVIDER:disabled}
-    api-key: ${OPENAI_API_KEY:}
-    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
-    model: ${OPENAI_MODEL:gpt-6.2-astra}
-    timeout: ${OPENAI_TIMEOUT:25s}
+    provider: ${RETAILIQ_COPILOT_PROVIDER:gemini}
+    api-key: ${OPENAI_API_KEY:${GEMMA_API_KEY:}}
+    base-url: ${OPENAI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+    model: ${OPENAI_MODEL:${GEMMA_MODEL:gemma-4-26b-a4b-it}}
+    timeout: ${OPENAI_TIMEOUT:${GEMMA_TIMEOUT:60}s}
     max-output-tokens: ${OPENAI_MAX_OUTPUT_TOKENS:700}
 
   security:

@@ -22,7 +22,12 @@ public class SecurityConfiguration {
             @Value("${retailiq.frontend-origin:http://localhost:5173}") String frontendOrigin) {
         CorsConfiguration config = new CorsConfiguration();
         java.util.Set<String> origins = new java.util.LinkedHashSet<>();
-        origins.add(frontendOrigin);
+        for (String origin : frontendOrigin.split(",")) {
+            String trimmed = origin.trim();
+            if (!trimmed.isEmpty()) {
+                origins.add(trimmed);
+            }
+        }
         origins.add("http://localhost:5173");
         origins.add("http://127.0.0.1:5173");
         origins.add("http://localhost:5174");
@@ -59,7 +64,7 @@ public class SecurityConfiguration {
                         return;
                     }
 
-                    a.requestMatchers("/api/v1/auth/**", "/api/v1/system/health", "/actuator/health/**")
+                    a.requestMatchers("/api/v1/auth/**", "/api/v1/system/health", "/actuator/health/**", "/error")
                             .permitAll()
                             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
