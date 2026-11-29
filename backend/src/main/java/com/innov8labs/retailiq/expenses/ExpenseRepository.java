@@ -1,0 +1,3 @@
+package com.innov8labs.retailiq.expenses;
+import java.math.BigDecimal; import java.util.*; import org.springframework.data.jpa.repository.*; import org.springframework.data.repository.query.Param;
+public interface ExpenseRepository extends JpaRepository<Expense,UUID>{List<Expense> findAllByMerchantIdOrderByIncurredAtDesc(UUID merchantId); @Query("select coalesce(sum(e.amount),0) from Expense e where e.merchant.id=:merchantId") BigDecimal sumAmountByMerchantId(@Param("merchantId") UUID merchantId); long countByMerchantId(UUID merchantId);}

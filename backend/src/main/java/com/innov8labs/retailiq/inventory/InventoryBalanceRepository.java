@@ -1,0 +1,3 @@
+package com.innov8labs.retailiq.inventory;
+import java.util.*; import org.springframework.data.jpa.repository.*; import org.springframework.data.repository.query.Param;
+public interface InventoryBalanceRepository extends JpaRepository<InventoryBalance,UUID>{List<InventoryBalance> findAllByProductMerchantId(UUID merchantId); Optional<InventoryBalance> findByProductIdAndProductMerchantId(UUID productId,UUID merchantId); long countByProductMerchantId(UUID merchantId); @Query("select count(i) from InventoryBalance i where i.product.merchant.id=:merchantId and i.quantityOnHand<=i.reorderLevel") long countLowStockByProductMerchantId(@Param("merchantId") UUID merchantId);}

@@ -1,0 +1,6 @@
+---
+description: RetailIQ repository-wide engineering rules
+alwaysApply: true
+---
+
+Follow the canonical repository instructions in `AGENTS.md`. Read the required documentation before coding. Inspect current Git state, source, tests and migrations before editing. Preserve tenant isolation, deterministic financial calculations, synthetic-only data, explicit human approval and documented limitations. Add tests, update relevant docs, and verify builds/CI. Never commit secrets or claim unverified test results.

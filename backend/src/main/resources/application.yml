@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: retailiq-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/retailiq}
+    username: ${SPRING_DATASOURCE_USERNAME:retailiq}
+    password: ${SPRING_DATASOURCE_PASSWORD:retailiq_dev}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: retailiq
+        format_sql: true
+  flyway:
+    enabled: true
+    default-schema: retailiq
+    schemas: retailiq
+    create-schemas: true
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+info:
+  app:
+    name: RetailIQ Backend
+    version: 0.1.0
+retailiq:
+  copilot:
+    provider: ${RETAILIQ_COPILOT_PROVIDER:disabled}
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    model: ${OPENAI_MODEL:gpt-6.2-astra}
+    timeout: ${OPENAI_TIMEOUT:25s}
+    max-output-tokens: ${OPENAI_MAX_OUTPUT_TOKENS:700}
+
+  security:
+    jwt-secret: ${RETAILIQ_JWT_SECRET:retailiq-local-development-secret-change-before-deployment}
+    access-token-ttl: ${RETAILIQ_JWT_TTL_SECONDS:900}
+    refresh-cookie-secure: ${RETAILIQ_REFRESH_COOKIE_SECURE:false}

@@ -1,0 +1,3 @@
+package com.innov8labs.retailiq.sales;
+import java.math.BigDecimal; import java.util.*; import org.springframework.data.jpa.repository.*; import org.springframework.data.repository.query.Param;
+public interface SaleRepository extends JpaRepository<Sale,UUID>{List<Sale> findAllByMerchantIdOrderBySoldAtDesc(UUID merchantId); boolean existsByMerchantIdAndSaleReferenceIgnoreCase(UUID merchantId,String saleReference); @Query("select coalesce(sum(s.totalAmount),0) from Sale s where s.merchant.id=:merchantId") BigDecimal sumTotalAmountByMerchantId(@Param("merchantId") UUID merchantId); long countByMerchantId(UUID merchantId);}

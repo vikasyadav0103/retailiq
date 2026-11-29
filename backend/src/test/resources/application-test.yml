@@ -1,0 +1,6 @@
+retailiq:
+  security:
+    # Test-only signing key. Never reuse outside automated tests.
+    jwt-secret: retailiq-automated-test-secret-only-32-bytes-minimum
+    # Existing service/controller tests use this test profile; security-specific tests explicitly disable the bypass.
+    test-bypass: true
