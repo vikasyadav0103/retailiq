@@ -3,8 +3,8 @@ spring:
     name: retailiq-backend
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/retailiq}
-    username: ${SPRING_DATASOURCE_USERNAME:retailiq}
-    password: ${SPRING_DATASOURCE_PASSWORD:retailiq_dev}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
     driver-class-name: org.postgresql.Driver
   jpa:
     open-in-view: false
