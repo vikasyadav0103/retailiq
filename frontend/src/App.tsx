@@ -27,7 +27,7 @@ async function refreshAccessToken():Promise<boolean>{
  return refreshInFlight;
 }
 async function apiRequest<T>(path:string,init?:RequestInit):Promise<T>{
- const send=()=>fetch(API+path,{...init,credentials:'include',headers:{...authHeaders(),...(init?.headers||{})}});
+ const send=()=>fetch(API+path,{...init,headers:{...authHeaders(),...(init?.headers||{})}});
  let response:Response;
  try{response=await send();}catch{throw new Error('Cannot reach the RetailIQ API. Check that the backend is running and the API URL is correct.');}
  if(response.status===401&&!path.startsWith('/auth/')){
