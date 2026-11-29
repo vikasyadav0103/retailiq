@@ -82,20 +82,41 @@ function App(){
 
 
 type CopilotMessage = { role: 'user' | 'assistant'; content: string };
+function formatInline(text:string){
+ const parts=text.split(/(\*\*[^*]+\*\*)/g);
+ return parts.map((part,i)=>part.startsWith('**')&&part.endsWith('**')?<strong key={i}>{part.slice(2,-2)}</strong>:part);
+}
+function formatCopilotText(text:string){
+ const lines=text.split(/\r?\n/),nodes:React.ReactNode[]=[];
+ let bullets:string[]=[];
+ const flushBullets=(keyPrefix:number)=>{
+  if(bullets.length>0){
+   nodes.push(<ul key={'ul-'+keyPrefix} style={{margin:'6px 0',paddingLeft:'18px'}}>{bullets.map((b,idx)=><li key={idx} style={{margin:'4px 0'}}>{formatInline(b)}</li>)}</ul>);
+   bullets=[];
+  }
+ };
+ lines.forEach((line,i)=>{
+  const trimmed=line.trim();
+  if(trimmed.startsWith('* ')||trimmed.startsWith('- ')){bullets.push(trimmed.slice(2));}
+  else{flushBullets(i);if(trimmed)nodes.push(<p key={'p-'+i} style={{margin:'6px 0'}}>{formatInline(trimmed)}</p>);}
+ });
+ flushBullets(lines.length);
+ return nodes;
+}
 function CopilotChat({merchantId}:{merchantId:string}){
  const [messages,setMessages]=useState<CopilotMessage[]>([{role:'assistant',content:'I can explain recorded sales, expenses, receivables, cash-flow baseline and inventory signals using verified workspace data. What would you like to understand?'}]);
  const [draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[evidence,setEvidence]=useState<{intent:string;keys:string[];caveats:string[]}|null>(null);
  async function send(event:React.FormEvent){
   event.preventDefault();const message=draft.trim();if(!message||busy)return;
-  const history=messages.slice(-6);setMessages(current=>[...current,{role:'user',content:message}]);setDraft('');setError('');setBusy(true);
+  const history=messages.slice(-6).map(turn=>({...turn,content:turn.content.slice(0,1500)}));setMessages(current=>[...current,{role:'user',content:message}]);setDraft('');setError('');setBusy(true);
   try{
    const response=await fetch(API+'/merchants/'+merchantId+'/copilot/chat',{method:'POST',headers:authHeaders(),body:JSON.stringify({message,history})});
-   const data=await response.json();if(!response.ok)throw new Error(data.message||'Copilot request failed.');
+   const data=await response.json();if(!response.ok){if(response.status===503)throw new Error('AI Copilot is temporarily unavailable. Your dashboard data is still available.');throw new Error(data.message||'Copilot request failed.');}
    if(data.available&&data.answer){setEvidence({intent:data.intent||'GENERAL',keys:data.evidenceFactKeys||[],caveats:data.caveats||[]});setMessages(current=>[...current,{role:'assistant',content:data.answer}]);}
    else setError(data.reason||'AI provider is not configured. Set RETAILIQ_COPILOT_PROVIDER=openai and OPENAI_API_KEY on the backend.');
   }catch(e){setError(e instanceof Error?e.message:'Unable to reach AI Copilot.');}finally{setBusy(false);}
  }
- return <div className="copilot-layout"><section className="intelligence-panel copilot-panel"><div className="panel-head"><div><h2>RetailIQ AI Copilot</h2><p>Answers grounded in verified merchant metrics</p></div><span className="insight-tag">CONTEXT GROUNDED</span></div><div className="copilot-disclaimer">The assistant can explain business data and suggest next steps. It cannot execute payments, send reminders or modify records. Verify recommendations before acting.</div><div className="chat-transcript" aria-live="polite">{messages.map((item,index)=><div className={'chat-message '+item.role} key={index}><span>{item.role==='assistant'?'RETAILIQ':'YOU'}</span><p>{item.content}</p></div>)}{busy&&<div className="chat-message assistant"><span>RETAILIQ</span><p>Analysing verified merchant context…</p></div>}</div>{evidence&&<div className="evidence-panel"><b>Question category: {evidence.intent.replace(/_/g,' ')}</b><div className="evidence-keys">{evidence.keys.map(key=><span key={key}>{key}</span>)}</div>{evidence.caveats.map(caveat=><small key={caveat}>{caveat}</small>)}</div>}{error&&<div className="alert" role="alert">{error}</div>}<form className="chat-composer" onSubmit={send}><textarea aria-label="Ask RetailIQ" rows={3} maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask about sales, expenses, receivables or inventory…" disabled={busy}/><div className="chat-composer-footer"><small>{draft.length}/2000 characters</small><button className="primary" disabled={busy||!draft.trim()}>{busy?'Thinking…':'Ask Copilot'} <ArrowUpRight size={15}/></button></div></form></section><aside className="panel copilot-side"><div className="panel-head"><div><h2>What you can ask</h2><p>Examples based on your workspace</p></div></div>{['Summarise my business performance.','What is driving my recorded net?','Which products need reordering?','Explain my cash-flow forecast.','What receivables need attention?'].map(q=><button className="prompt-chip" key={q} onClick={()=>setDraft(q)}>{q} <ArrowUpRight size={13}/></button>)}<div className="disclaimer"><b>Data boundary:</b> Responses use the current merchant context snapshot. Recorded net is not a bank balance. Forecasts are directional, not guaranteed.</div></aside></div>;
+ return <div className="copilot-layout"><section className="intelligence-panel copilot-panel"><div className="panel-head"><div><h2>RetailIQ AI Copilot</h2><p>Answers grounded in verified merchant metrics</p></div><span className="insight-tag">CONTEXT GROUNDED</span></div><div className="copilot-disclaimer">The assistant can explain business data and suggest next steps. It cannot execute payments, send reminders or modify records. Verify recommendations before acting.</div><div className="chat-transcript" aria-live="polite">{messages.map((item,index)=><div className={'chat-message '+item.role} key={index}><span>{item.role==='assistant'?'RETAILIQ':'YOU'}</span><div>{formatCopilotText(item.content)}</div></div>)}{busy&&<div className="chat-message assistant"><span>RETAILIQ</span><p>Analysing verified merchant context…</p></div>}</div>{evidence&&<div className="evidence-panel"><b>Question category: {evidence.intent.replace(/_/g,' ')}</b><div className="evidence-keys">{evidence.keys.map(key=><span key={key}>{key}</span>)}</div>{evidence.caveats.map(caveat=><small key={caveat}>{caveat}</small>)}</div>}{error&&<div className="alert" role="alert">{error}</div>}<form className="chat-composer" onSubmit={send}><textarea aria-label="Ask RetailIQ" rows={3} maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask about sales, expenses, receivables or inventory…" disabled={busy}/><div className="chat-composer-footer"><small>{draft.length}/2000 characters</small><button className="primary" disabled={busy||!draft.trim()}>{busy?'Thinking…':'Ask Copilot'} <ArrowUpRight size={15}/></button></div></form></section><aside className="panel copilot-side"><div className="panel-head"><div><h2>What you can ask</h2><p>Examples based on your workspace</p></div></div>{['Summarise my business performance.','What is driving my recorded net?','Which products need reordering?','Explain my cash-flow forecast.','What receivables need attention?'].map(q=><button className="prompt-chip" key={q} onClick={()=>setDraft(q)}>{q} <ArrowUpRight size={13}/></button>)}<div className="disclaimer"><b>Data boundary:</b> Responses use the current merchant context snapshot. Recorded net is not a bank balance. Forecasts are directional, not guaranteed.</div></aside></div>;
 }
 
 function RecommendationCentre({merchantId}:{merchantId:string}){

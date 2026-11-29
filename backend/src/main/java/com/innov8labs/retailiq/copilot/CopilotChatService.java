@@ -41,8 +41,13 @@ public class CopilotChatService {
         CopilotContext verified = context.build(merchantId);
         CopilotIntentClassifier.Classification classification = classifier.classify(message, verified.facts());
         String conversation = formatConversation(history, message, classification);
-        LlmProvider.ProviderResponse response = provider.generate(
-                new LlmProvider.ProviderRequest(INSTRUCTIONS, conversation, verified.facts()));
+        LlmProvider.ProviderResponse response;
+        try {
+            response = provider.generate(
+                    new LlmProvider.ProviderRequest(INSTRUCTIONS, conversation, verified.facts()));
+        } catch (OpenAiResponsesLlmProvider.LlmProviderException ex) {
+            return unavailable(verified, classification, ex.getMessage());
+        }
         if (!response.available() || response.content() == null || response.content().isBlank()) {
             return new ChatResponse(false, response.provider(), null,
                     response.reason() == null ? "AI response is unavailable." : response.reason(),
@@ -61,6 +66,15 @@ public class CopilotChatService {
                 classification.intent(), classification.evidenceFactKeys(),
                 List.of("Metrics reflect recorded merchant data only.",
                         "Recorded net is not a bank balance. Forecasts are directional, not guaranteed."));
+    }
+
+    private ChatResponse unavailable(CopilotContext verified,
+            CopilotIntentClassifier.Classification classification, String reason) {
+        return new ChatResponse(false, provider.getClass().getSimpleName(), null,
+                reason == null || reason.isBlank() ? "AI response is temporarily unavailable."
+                        : reason,
+                verified.generatedAt(), classification.intent(), classification.evidenceFactKeys(),
+                List.of("No AI answer was generated; verified dashboard data remains available."));
     }
 
     private String formatConversation(List<ChatTurn> history, String message,
